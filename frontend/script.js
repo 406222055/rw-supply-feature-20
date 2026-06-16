@@ -23,6 +23,15 @@ const nextAction = {
   已到团点: { label: '团长核销提货', role: '团长' }
 };
 
+const metricDescriptions = {
+  '订单数': '统计口径：所有已提交的订单总数，包含已取消订单。\n计算规则：统计全部历史订单数量，不区分订单状态。',
+  '销售额': '统计口径：所有订单的总金额，不包含已取消订单。\n计算规则：订单金额 = 商品团购价 × 数量，仅统计状态为「待供应确认」「已备货」「已到团点」「已核销」的订单。',
+  '待供应确认': '统计口径：等待供应商确认备货的订单商品数。\n计算规则：按商品维度汇总，统计状态为「待供应确认」的所有订单中各商品的总数量。',
+  '团长待处理': '统计口径：等待团长确认收货和核销的订单数。\n计算规则：统计状态为「已备货」和「已到团点」的订单总数。',
+  '在售商品': '统计口径：当前处于上架状态且有库存的商品数。\n计算规则：商品状态为 active 且库存数量大于 0 的商品总数。',
+  '库存预警': '统计口径：当前库存低于安全库存的商品数。\n计算规则：商品当前库存数量 ≤ 安全库存数量的商品总数。'
+};
+
 function $(selector, root = document) {
   return root.querySelector(selector);
 }
@@ -118,7 +127,25 @@ function renderMetrics() {
     ['在售商品', state.summary.activeProductCount || 0],
     ['库存预警', state.summary.lowStockCount || 0]
   ];
-  $('#metrics').innerHTML = rows.map(([label, value]) => `<div class="metric"><span>${label}</span><strong>${value}</strong></div>`).join('');
+  $('#metrics').innerHTML = rows.map(([label, value]) => {
+    const desc = metricDescriptions[label] || '';
+    const descHtml = desc
+      .split('\n')
+      .map(line => `<p>${escapeHtml(line)}</p>`)
+      .join('');
+    return `
+      <div class="metric has-tip">
+        <div class="metric-label">
+          <span>${label}</span>
+          <span class="tip-icon" aria-label="查看统计口径说明">?</span>
+        </div>
+        <strong>${value}</strong>
+        <div class="tooltip">
+          <div class="tooltip-content">${descHtml}</div>
+        </div>
+      </div>
+    `;
+  }).join('');
 }
 
 function renderSupplyTasks() {
